@@ -21,12 +21,15 @@ class QuickPayCompleteModuleFrontController extends ModuleFrontController
             Tools::redirect('history.php');
         }
         for ($i = 0; $i < 10; $i++) {
-            /* Wait for validation */
+            /* Wait for validation. The payment is marked as accepted before the order is created,
+               so also wait for the order. Otherwise the customer misses the order confirmation. */
             $trans = Db::getInstance()->getRow('SELECT *
                 FROM '._DB_PREFIX_.'quickpay_execution
                 WHERE `id_cart` = '.(int)$id_cart.'
-                ORDER BY `id_cart` ASC');
-            if ($trans && $trans['accepted']) {
+                ORDER BY `id_cart` ASC', false);
+            if ($trans && $trans['accepted'] && Db::getInstance()->getValue('SELECT `id_order`
+                FROM '._DB_PREFIX_.'orders
+                WHERE `id_cart` = '.(int)$id_cart.' AND `current_state` > 0', false)) {
                 break;
             }
             sleep(1);
